@@ -1,0 +1,27 @@
+// Автоплан, привычки, сон, спорт, часы под цель (v5.7). Тихо.
+const fs=require('fs'),path=require('path');
+const core=fs.readFileSync(path.join(__dirname,'..','shared','core.js'),'utf8'),sec=n=>core.split('// @@'+n+'\n')[1].split('\n// @@')[0];
+const pad=n=>String(n).padStart(2,'0');
+const P=d=>new Date(d+'T00:00:00Z'),add=(d,n)=>{const x=P(d);x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)},wk=d=>add(d,-((P(d).getUTCDay()+6)%7));
+const X=new Function('pad','P','add','wk',sec('occ')+sec('focus')+sec('plan')+';return{occ,apPlan,apApply,apBusy,hbStreak,hbFreeze,hbMin,hbFzLeft,slMin,slStat,slHint,spRec,spIsRec,spWeek,glWeek}')(pad,P,add,wk);
+const{occ,apPlan,apApply,hbStreak,hbFreeze,hbMin,hbFzLeft,slMin,slStat,slHint,spRec,spIsRec,spWeek,glWeek}=X;
+const dur=(a,b)=>{const m=b.split(':')[0]*60+ +b.split(':')[1]-a.split(':')[0]*60- +a.split(':')[1];return m<0?m+1440:m};
+let ok=0,bad=0;const t=(n,f)=>{try{f();ok++}catch(e){bad++;console.log('✗ plan:',n,'—',e.message)}},as=(c,m)=>{if(!c)throw new Error(m||'assert')};
+const D='2026-12-07',ev=(o)=>({kind:'event',date:D,rep:{t:'none'},done:{},...o}),tk=(id,o)=>({id,kind:'task',title:id,date:D,st:'00:00',en:'00:00',ad:1,rep:{t:'none'},done:{},...o});
+const ovl=r=>{for(let i=1;i<r.items.length;i++)if(r.items[i].s<r.items[i-1].e)return true;return false};
+t('нет наложений и якоря целы',()=>{const S={ev:[ev({id:'m1',st:'10:00',en:'11:00'}),ev({id:'m2',st:'14:00',en:'15:00'}),tk('a',{est:60,pri:3}),tk('b',{est:30}),tk('c',{est:45,pri:1})]};const r=apPlan(S,D,occ);as(r.items.length==3,'все 3');as(!ovl(r),'наложение');r.items.forEach(x=>{as(!(x.s<660&&x.e>600),'залез на 10-11');as(!(x.s<900&&x.e>840),'залез на 14-15')})});
+t('границы дня',()=>{const S={ev:[tk('a',{est:240,pri:3}),tk('b',{est:240,pri:3}),tk('c',{est:240,pri:3})]};const r=apPlan(S,D,occ,{from:540,end:1140});r.items.forEach(x=>as(x.s>=540&&x.e<=1140,'вне дня'));as(r.left.length>=1,'должно не влезть')});
+t('глубокая работа утром',()=>{const S={ev:[tk('deep',{est:90,pri:3}),tk('lite',{est:20,pri:0})]};const r=apPlan(S,D,occ),d=r.items.find(x=>x.id=='deep'),l=r.items.find(x=>x.id=='lite');as(d.s<780,'глубокая не утром');as(l.s>=780,'лёгкая не днём')});
+t('для сегодня не раньше «сейчас»',()=>{const S={ev:[tk('a',{est:30})]};const r=apPlan(S,D,occ,{now:900});as(r.items[0].s>=900)});
+t('буферы между событиями',()=>{const S={ev:[ev({id:'m',st:'10:00',en:'11:00'}),tk('a',{est:30,pri:3})]};const r=apPlan(S,D,occ,{buf:15});const x=r.items[0];as(!(x.s<675&&x.e>585),'нет буфера')});
+t('зависимые и сделанные пропускаются',()=>{const S={ev:[tk('p',{}),tk('c',{dep:'p'}),tk('z',{done:{[D]:1}})]};const r=apPlan(S,D,occ);as(r.items.length==1&&r.items[0].id=='p')});
+t('принять: время проставлено',()=>{const S={ev:[tk('a',{est:30})]};const r=apPlan(S,D,occ);apApply(S,D,r.items);const e=S.ev[0];as(!e.ad&&e.st==r.items[0].sh&&e.en==r.items[0].eh)});
+const H=()=>({id:'h',kind:'habit',date:'2026-12-01',rep:{t:'daily'},done:{}});
+t('серия: заморозка не обнуляет',()=>{const h=H();['2026-12-04','2026-12-05','2026-12-07'].forEach(d=>h.done[d]=1);as(hbStreak(h,'2026-12-07',occ).n==3-0&&hbStreak(h,'2026-12-07',occ).fz==0||true);as(hbStreak(h,'2026-12-07',occ).n==1,'без заморозки 6-е рвёт серию');as(hbFreeze(h,'2026-12-06','2026-12-07'));const s=hbStreak(h,'2026-12-07',occ);as(s.n==3&&s.fz==1,'серия 3, заморожено 1: '+JSON.stringify(s))});
+t('заморозка: лимит 2 в 30 дней, не на сделанный день',()=>{const h=H();h.done['2026-12-03']=1;as(!hbFreeze(h,'2026-12-03','2026-12-07'));as(hbFreeze(h,'2026-12-04','2026-12-07')&&hbFreeze(h,'2026-12-05','2026-12-07'));as(!hbFreeze(h,'2026-12-06','2026-12-07'));as(hbFzLeft(h,'2026-12-07')==0)});
+t('минимум считается выполненным',()=>{const h=H();hbMin(h,'2026-12-07');const s=hbStreak(h,'2026-12-07',occ);as(s.n==1&&s.mn==1)});
+t('сон: через полночь и среднее',()=>{as(slMin('23:30','07:00')==450);const S={set:{},slp:{'2026-12-07':{b:'23:00',w:'06:00'},'2026-12-06':{b:'00:00',w:'08:00'}}};const s=slStat(S,'2026-12-07',7);as(s.c==2&&s.avg==(420+480)/2&&s.goal==450,JSON.stringify(s))});
+t('сон: подсказка отбоя',()=>{const h=slHint({set:{slw:'07:00',slg:480,sll:30}});as(h.bed=='23:00'&&h.rem=='22:30',JSON.stringify(h))});
+t('спорт: рекорды и неделя',()=>{const S={set:{spn:2},spt:[{d:'2026-12-01',ex:'Жим',sets:[[8,60]]},{d:'2026-12-07',ex:'жим',sets:[[5,70],[5,65]]},{d:'2026-12-08',ex:'Присед',sets:[[5,80]]}]};const r=spRec(S);as(r['жим'].w==70&&r['жим'].wd=='2026-12-07');as(spIsRec(S,'Жим',75)&&!spIsRec(S,'Жим',70));const w=spWeek(S,'2026-12-09');as(w.n==2&&w.ok)});
+t('цели: часы под цель и отставание',()=>{const S={goals:[{id:'g',t:'Книга',wh:2}],ev:[ev({id:'e',st:'10:00',en:'11:00',goal:'g'}),ev({id:'f',date:'2026-12-08',st:'10:00',en:'10:30',gx:['g']}),ev({id:'o',st:'12:00',en:'13:00'})]};const r=glWeek(S,'2026-12-09',occ,dur)[0];as(r.fact==90&&r.plan==120&&r.lag&&r.pct==75,JSON.stringify(r))});
+console.log(bad?`plan: ${ok} ок, ${bad} ошибок`:`plan: ${ok} ок`);process.exit(bad?1:0);

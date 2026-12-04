@@ -1,0 +1,25 @@
+// Тесты reflow (каскадный сдвиг дня). Тихо: только упавшие.
+const fs=require('fs'),vm=require('vm'),path=require('path');let ok=0,bad=0;
+const t=(n,f)=>{try{f();ok++}catch(e){bad++;console.log('✗',n,'—',e.message)}};
+const eq=(a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw new Error('ждали '+JSON.stringify(b)+', получили '+JSON.stringify(a))};
+const SH=fs.readFileSync(path.join(__dirname,'..','shared/core.js'),'utf8'),m=SH.match(/\/\/ @@reflow\n([\s\S]*)$/)[1];
+const c={};vm.createContext(c);vm.runInContext("const pad=n=>String(n).padStart(2,'0');const occ=(e,d)=>d==e.date?[e.st,e.en]:0;"+m+";this.reflow=reflow;this.rfList=rfList;this.rfT=rfT;this.rfS=rfS",c);
+const {reflow,rfList,rfT,rfS}=c,H=(h,mi=0)=>h*60+mi;
+const A=H(10,30),B=H(11),Cc=H(11,30);
+const L=()=>[{id:1,s:A,e:B},{id:2,s:B,e:Cc},{id:3,s:Cc,e:H(12)}];
+t('11:11 вместо 11:00 → следующая 11:11–11:41, цепочка',()=>{const r=reflow(L(),{id:1,at:H(11,11)});eq(r.moves,[{id:2,s:H(11,11),e:H(11,41)},{id:3,s:H(11,41),e:H(12,11)}])});
+t('вовремя: сдвига нет',()=>eq(reflow(L(),{id:1,at:B}).moves,[]));
+t('буфер 5 мин',()=>{const r=reflow(L(),{id:1,at:H(11,11),buf:5});eq(r.moves[0],{id:2,s:H(11,16),e:H(11,46)})});
+t('зазор поглощает опоздание',()=>{const l=[{id:1,s:A,e:B},{id:2,s:H(12),e:H(12,30)}];eq(reflow(l,{id:1,at:H(11,11)}).moves,[])});
+t('якорь не двигается, конфликт',()=>{const l=[{id:1,s:A,e:B},{id:2,s:B,e:Cc},{id:9,s:H(11,40),e:H(12),fix:1}];const r=reflow(l,{id:1,at:H(11,11)});eq(r.conf,[2]);eq(r.moves.every(x=>x.id!=9),true)});
+t('сжать убирает конфликт, длительность ≥ 50%',()=>{const l=[{id:1,s:A,e:B},{id:2,s:B,e:Cc},{id:9,s:H(11,40),e:H(12),fix:1}];const r=reflow(l,{id:1,at:H(11,11),fit:'squeeze'});eq(r.conf,[]);eq(r.moves,[{id:2,s:H(11,11),e:H(11,40)}])});
+t('на завтра: уходит низкий приоритет',()=>{const l=[{id:1,s:A,e:B},{id:2,s:B,e:Cc,pri:2},{id:3,s:Cc,e:H(12),pri:0},{id:9,s:H(12),e:H(13),fix:1}];const r=reflow(l,{id:1,at:H(11,20),fit:'tomorrow'});eq(r.tom,[3]);eq(r.conf,[])});
+t('конец дня: хвост за отбой — конфликт',()=>{const l=[{id:1,s:H(21),e:H(22)},{id:2,s:H(22),e:H(22,50)}];eq(reflow(l,{id:1,at:H(22,30),end:H(23)}).conf,[2])});
+t('раньше: подтягивает вплотную идущие, зазор останавливает',()=>{const l=[{id:1,s:A,e:B},{id:2,s:B,e:Cc},{id:3,s:H(14),e:H(15)}];const r=reflow(l,{id:1,at:H(10,50),early:true});eq(r.moves,[{id:2,s:H(10,50),e:H(11,20)}])});
+t('раньше без флага — ничего',()=>eq(reflow(L(),{id:1,at:H(10,50)}).moves,[]));
+t('«сдвинь день на 20 мин» от 11:00: только будущие',()=>{const l=[{id:1,s:A,e:B,done:1},{id:2,s:B,e:Cc},{id:3,s:Cc,e:H(12)}];eq(reflow(l,{by:20,from:B}).moves,[{id:2,s:H(11,20),e:H(11,50)},{id:3,s:H(11,50),e:H(12,20)}])});
+t('сдвиг дня перескакивает якорь = конфликт',()=>{const l=[{id:2,s:B,e:Cc},{id:9,s:H(11,30),e:H(12),fix:1}];eq(reflow(l,{by:15,from:B}).conf,[2])});
+t('неизвестный id — пусто',()=>eq(reflow(L(),{id:77,at:1}).moves,[]));
+t('rfList: задачи плавающие, события и повторы — якоря, все-дневные и привычки пропущены',()=>{const ev=[{id:1,kind:'task',date:'d',st:'10:00',en:'10:30'},{id:2,kind:'event',date:'d',st:'11:00',en:'12:00'},{id:3,kind:'habit',date:'d',st:'09:00',en:'09:10'},{id:4,kind:'task',ad:1,date:'d',st:'00:00',en:'23:59'},{id:5,kind:'task',date:'d',st:'13:00',en:'14:00',fix:1}];const r=rfList(ev,'d');eq(r.map(x=>[x.id,x.fix]),[[1,false],[2,true],[5,true]])});
+t('rfT/rfS',()=>{eq(rfT('11:11'),671);eq(rfS(671),'11:11')});
+console.log(`reflow: ${ok} ок, ${bad} ошибок`);process.exit(bad?1:0);

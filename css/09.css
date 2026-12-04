@@ -1,0 +1,9 @@
+/* v5.8: дизайн-проход. Только transform/opacity, 120–240 мс */
+button,.pl,.btn,.lnk{transition:transform .12s ease,opacity .16s ease,box-shadow .16s ease,background-color .16s ease}
+button:active:not(:disabled),.pl:active,.btn:active{transform:scale(.96)}
+.card{animation:v58in .24s ease both}
+@keyframes v58in{from{opacity:0;transform:translateY(6px)}}
+circle{transition:stroke-dashoffset .24s ease}
+.ch.mdrag,.kbcard.kbdrag{transform:scale(1.02) rotate(.4deg)}
+@media (pointer:coarse){.pl,.lnk,select,input[type=time]{min-height:44px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

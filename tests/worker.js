@@ -1,0 +1,20 @@
+// Интеграция worker: /reg, /state (два устройства), бот через /tg, cron. Тихий вывод.
+const fs=require('fs'),path=require('path'),kv=require('./kv');
+(async()=>{let ok=0,bad=0;const t=async(n,f)=>{try{await f();ok++}catch(e){bad++;console.log('✗ worker:',n,'—',e.message)}},as=(c,m)=>{if(!c)throw new Error(m||'assert')};
+const src=fs.readFileSync(path.join(__dirname,'..','worker.js'),'utf8'),tmp=path.join(require('os').tmpdir(),'igw_'+process.pid+'.mjs');fs.writeFileSync(tmp,src);
+const W=(await import(tmp)).default,KV=kv(),env={CAL:KV,BOT_TOKEN:'x',PASSWORD:'pw',WEBHOOK_SECRET:'sec'},sent=[];
+global.fetch=async(u,o)=>{if(String(u).includes('api.telegram.org')){const b=JSON.parse(o.body);sent.push(b.text||'');return{json:async()=>({ok:true,result:{message_id:1}})}}return{ok:true,json:async()=>({})}};
+const R=(p,m='GET',b,h={})=>W.fetch(new Request('https://w.test'+p,{method:m,headers:{'content-type':'application/json',...h},body:b?JSON.stringify(b):undefined}),env).then(async r=>({s:r.status,j:await r.json().catch(()=>null)}));
+const fx=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','state-v4.0.1.json'),'utf8'));let tok1,tok2;
+await t('регистрация и вход',async()=>{const r=await R('/reg','POST',{code:'pw',login:'owner',pass:'secret1'});as(r.j.ok&&r.j.tok);tok1=r.j.tok;const a=await R('/auth','POST',{login:'owner',pass:'secret1'});as(a.j.ok);tok2=a.j.tok;const bad=await R('/auth','POST',{login:'owner',pass:'wrong1'});as(bad.s==401)});
+await t('неверный код регистрации = 403',async()=>{as((await R('/reg','POST',{code:'no',login:'x1x',pass:'secret1'})).s==403)});
+await t('PUT/GET state: фикстура целиком',async()=>{const r=await R('/state','PUT',fx,{'x-tok':tok1});as(r.j.ok);const g=await R('/state','GET',0,{'x-tok':tok2});as(g.j.ev.length==4&&g.j.goals.length==1&&g.j.proj.length==1&&g.j.inbox.length==1&&g.j.aff.items.length==1&&g.j.rep['2026-11-22'])});
+await t('старая версия не затирает новую',async()=>{const old={...fx,u:fx.u-1000,ev:[]};await R('/state','PUT',old,{'x-tok':tok2});const g=await R('/state','GET',0,{'x-tok':tok1});as(g.j.ev.length==4,'ev='+g.j.ev.length)});
+await t('since: без изменений = nc',async()=>{const g=await R('/state','GET',0,{'x-tok':tok1});const n=await R('/state?since='+g.j.u,'GET',0,{'x-tok':tok1});as(n.j.nc==1)});
+await t('без токена 401',async()=>{as((await R('/state')).s==401)});
+await t('бот: привязка кодом и команды',async()=>{const c=await R('/tgcode','POST',{},{'x-tok':tok1});const hook=(text)=>R('/tg','POST',{update_id:Math.random()*1e9|0,message:{text,chat:{id:777},message_id:5}},{'x-telegram-bot-api-secret-token':'sec'});await hook(c.j.code);as(sent.some(x=>x.includes('привязан')),'нет привязки');sent.length=0;await hook('помощь');as(sent[0]&&sent[0].includes('IG calendar'));sent.length=0;await hook('завтра в 15:00 созвон на 1ч');as(sent.some(x=>x.includes('Добавлено')),'нет добавления: '+sent.join('|').slice(0,80));const g=await R('/state','GET',0,{'x-tok':tok1});as(g.j.ev.some(e=>e.title=='Созвон'&&e.st=='15:00'&&e.en=='16:00'))});
+await t('бот: чужой чат игнорируется',async()=>{sent.length=0;await R('/tg','POST',{update_id:1,message:{text:'сегодня',chat:{id:999},message_id:1}},{'x-telegram-bot-api-secret-token':'sec'});as(sent.every(x=>!x.includes('Сегодня')))});
+await t('cron scheduled не падает',async()=>{await W.scheduled({},env)});
+await t('/tg без секрета не обрабатывается',async()=>{sent.length=0;await R('/tg','POST',{update_id:2,message:{text:'сегодня',chat:{id:777},message_id:1}});as(sent.length==0)});
+await t('кэш токена: повторные запросы без лишних чтений, выход сразу закрывает доступ',async()=>{const h={'x-tok':tok2};await R('/state','GET',null,h);const r0=KV._m?0:0;let n=0;const g=KV.get;KV.get=async k=>{if(String(k).startsWith('tok:'))n++;return g(k)};await R('/state','GET',null,h);await R('/state','GET',null,h);KV.get=g;as(n==0,'токен читался из KV '+n);await R('/logout','POST',{},h);const x=await R('/state','GET',null,h);as(x.s==401,'после выхода должен быть 401, а '+x.s)});
+fs.unlinkSync(tmp);console.log(`worker: ${ok} ок, ${bad} ошибок`);process.exit(bad?1:0)})();
