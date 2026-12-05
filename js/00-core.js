@@ -156,10 +156,10 @@ const rfT=s=>{const a=String(s||'0:0').split(':');return(+a[0]||0)*60+(+a[1]||0)
 const rfList=(evs,d,o)=>{o=o||{};const L=[];for(const e of evs||[]){if(e.kind=='habit'||e.ad||!e.st||!e.en||(e.tags&&e.tags.includes('таймер')))continue;const t=occ(e,d);if(!t)continue;const s=rfT(t[0]),en=rfT(t[1]);if(en<=s)continue;const rp=!!(e.rep&&e.rep.t&&e.rep.t!='none');L.push({id:e.id,s,e:en,fix:!!(e.fix||e.pin||rp||(e.kind!='task'&&!o.evFloat)),done:!!(e.done&&e.done[d]),pri:e.pri||0,rp})}return L};
 const reflow=(L,o)=>{o=o||{};const buf=+o.buf||0,end=o.end==null?1380:o.end,by=+o.by||0,fr=+o.from||0,it=L.filter(x=>!x.done||x.id===o.id).map(x=>({...x,d:x.e-x.s})).sort((a,b)=>a.s-b.s||a.e-b.e),ci=o.id==null?-1:it.findIndex(x=>x.id===o.id),Z={moves:[],conf:[],tom:[]};
 if(o.id!=null&&ci<0)return Z;const C=ci>=0?it[ci]:null,late=C?o.at>C.e:by>0;if(!late&&!(C&&o.early))return Z;const cur0=C?o.at+buf:0;
-const run=drop=>{let cur=cur0,po=C?C.e:0,pend=[],cf=[],segs=[],stop=false,mv=[];const chk=lim=>{const bad=pend.filter(x=>x.ne>lim);if(bad.length){bad.forEach(x=>cf.push(x.id));segs.push({p:pend.slice(),lim})}pend=[]};
+const run=drop=>{let dl=C?o.at-C.e:by,cur=cur0,po=C?C.e:0,pend=[],cf=[],segs=[],stop=false,mv=[];const chk=lim=>{const bad=pend.filter(x=>x.ne>lim);if(bad.length){bad.forEach(x=>cf.push(x.id));segs.push({p:pend.slice(),lim})}pend=[]};
 it.forEach((x,i)=>{if(drop.has(x.id)||x===C)return;const act=C?i>ci:x.e>fr;if(!act||stop)return;
-if(x.fix){chk(x.s);cur=Math.max(cur,x.e+buf);po=x.e;return}
-let ns;if(late)ns=Math.max(x.s+(C?0:by),cur);else{if(x.s-po>buf){stop=true;return}ns=Math.min(x.s,cur)}
+if(x.fix){chk(x.s);cur=Math.max(cur,x.e+buf);po=x.e;if(C){if(late)dl=0;else stop=true}return}
+const ns=Math.max(x.s+dl,cur);
 x.ns=ns;x.ne=ns+x.d;cur=x.ne+buf;po=x.e;pend.push(x);if(ns!=x.s||x.d!=x.e-x.s)mv.push({id:x.id,s:ns,e:x.ne})});
 chk(end);return{mv,cf,segs}};
 const drop=new Set(),tom=[];let r=run(drop);

@@ -7,3 +7,10 @@ circle{transition:stroke-dashoffset .24s ease}
 .ch.mdrag,.kbcard.kbdrag{transform:scale(1.02) rotate(.4deg)}
 @media (pointer:coarse){.pl,.lnk,select,input[type=time]{min-height:44px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* v6.1: формы не вылезают за края (проекты и др.) */
+#dlg input:not([type=checkbox]):not([type=radio]):not([type=range]),#dlg select,#dlg textarea,#xb input:not([type=checkbox]):not([type=radio]):not([type=range]),#xb select,#xb textarea{box-sizing:border-box;max-width:100%}
+#xb{box-sizing:border-box;max-width:100%;overflow-x:hidden}#xb>*{min-width:0}
+.xnr{flex-wrap:wrap;align-items:flex-start}.xnr>div{min-width:140px}.xnr input[type=checkbox],.xtg input[type=checkbox]{flex:none;width:auto;min-width:0;padding:0}
+.xc2{max-width:100%}.xc2 .pe-col{width:34px;height:34px;border-radius:50%;padding:0;flex:none;cursor:pointer}
+dialog#dlg{overflow-x:hidden}

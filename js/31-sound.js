@@ -4,7 +4,7 @@ const q=s=>document.querySelector(s);
 const KEY='igsnd',DEF={auto:1,kind:'rain',vol:35};
 const KINDS={rain:['Дождь',1400],cafe:['Кафе',700],white:['Белый шум',18000]};
 const load=()=>{try{return Object.assign({},DEF,JSON.parse(localStorage[KEY]||'{}'))}catch(e){return{...DEF}}};
-let P=load(),ctx=null,gain=null,src=null,bufs={},preview=0,autoT0=null;
+let wasT=0,P=load(),ctx=null,gain=null,src=null,bufs={},preview=0,autoT0=null;
 
 const keep=()=>{try{localStorage[KEY]=JSON.stringify(P)}catch(e){}};
 
@@ -47,7 +47,7 @@ function play(){
 function sync(){
  const T=S.timer;
  if(T&&P.auto&&autoT0!==T.t0){autoT0=T.t0;preview=0;play()}
- if(!T){autoT0=null;if(src&&!preview)stop()}
+ if(T)wasT=1;else{autoT0=null;if(wasT&&src){stop();preview=0}wasT=0;if(src&&!preview)stop()}
 }
 
 // Первое касание страницы создаёт аудио-контекст: так браузер разрешает звук позже
@@ -78,5 +78,5 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-sn="prev"]
 const m=XT.menu;XT.menu=function(){m();const b=q('#xb'),bt=document.createElement('button');
  bt.innerHTML=ic('sparkle',16)+' Звуки фокуса';bt.onclick=open;b.insertBefore(bt,b.firstChild)};
 
-window.XSN={open};
+const on=()=>!!src,toggle=()=>{if(src){stop();preview=0}else{preview=S.timer?0:1;play()}};window.XSN={open,on,toggle,stop:()=>{stop();preview=0}};
 })();
