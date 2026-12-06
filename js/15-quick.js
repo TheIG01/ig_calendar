@@ -62,3 +62,7 @@ const _es=window.editSet;window.editSet=()=>(_es?_es():'')+sw('Подсказк�
 
 // O04: кнопка «Сейчас» в панели этапа — начало на текущем времени (длительность сохраняется)
 function nowSt(){const n=tzNow(),m=n.getUTCHours()*60+n.getUTCMinutes(),st=Math.min(1435,Math.round(m/5)*5),u=(tm(dd.en)-tm(dd.st)+1440)%1440||60;dd.st=fm(st);dd.en=fm(Math.min(1439,st+u));if(dd.date!=today())dd.date=today();dre()}
+
+// чек-лист: авто-высота пунктов (все строки видны), один наблюдатель на всё приложение
+function ckFit(t){t.style.height='auto';t.style.height=t.scrollHeight+'px'}
+{let q=0;new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;document.querySelectorAll('textarea.ckt').forEach(ckFit)})}).observe(document.body,{childList:true,subtree:true});addEventListener('resize',()=>document.querySelectorAll('textarea.ckt').forEach(ckFit))}

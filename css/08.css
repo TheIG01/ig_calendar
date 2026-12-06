@@ -298,3 +298,7 @@ body.fnbh>*:not(.fnlk){filter:blur(18px);pointer-events:none}
 .prt-n{display:flex;gap:8px;align-items:center;min-width:0}.prt-n small,.prt-c small{display:block;color:var(--mut);font-size:.78em}.prt-d{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none}.prt-c{min-width:0;overflow-wrap:anywhere;font-size:.9em}.prt-c .xbar{margin:4px 0 2px}.prt-a .btn{min-height:44px}
 .prt-s{margin-top:16px}.prt-s h4{margin:0 0 6px}.prt-rv{padding:10px 12px;border-radius:12px;background:#fff7e6;border:1px solid #f5d38a;margin-bottom:8px}
 @media(max-width:760px){.prt-r{grid-template-columns:1fr 1fr}.prt-n,.prt-a{grid-column:1/-1}}
+
+/* чек-лист: многострочные пункты, ничего не съезжает */
+.row.ckl{flex-wrap:wrap;align-items:flex-start;row-gap:6px;min-width:0}.row.ckl .ckt{flex:1 1 150px;min-width:0;width:auto;resize:none;overflow:hidden;border:0;background:transparent;font:inherit;color:inherit;line-height:1.35;padding:7px 4px;white-space:pre-wrap;overflow-wrap:anywhere;field-sizing:content}.row.ckl .ckd{flex:0 1 130px;min-width:0}.row.ckl .gh,.row.ckl input[type=checkbox]{margin-top:9px}.ds,#pn,.ds>*{max-width:100%;box-sizing:border-box}.ds{overflow-x:hidden}
+.gw{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}.gw .gq{align-self:flex-start;padding:2px 10px;font-size:.85em}
