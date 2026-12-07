@@ -11,6 +11,8 @@ const WA_='(?:понедельник\\S*|вторник\\S*|сред\\S*|чет�
 function parse(t,today,now){let d=today,st='09:00',du=60,x=' '+t.replace(/[,;]/g,' ')+' ',hd=0,ht=0,e2=null,r,rp=null,ad=0;
 const T=(a,b)=>pad(+a)+':'+pad(+(b||0)),R=(re,f)=>{if(rp)return;const m=x.match(re);if(m){rp=f(m);x=x.replace(m[0],' ');hd=1}};
 if(r=x.match(/\s(?:весь\s+день|важная\s+дата|без\s+времени)/i)){ad=1;x=x.replace(r[0],' ')}
+x=x.replace(/\sсейчас\s*[-–—]\s*(\d{1,2})(?:[:.\s]?(\d{2}))?(?=\s)/i,(m,a,b)=>{const tn=now.getUTCHours()*60+now.getUTCMinutes();return +a<24&&+(b||0)<60?(hd=1,' '+pad(Math.floor(tn/60))+':'+pad(tn%60)+'-'+pad(+a)+':'+pad(+(b||0))+' '):m});
+x=x.replace(/(?<![\d:.])(\d{1,2})[:\s]?(\d{2})\s*[-–—]\s*(\d{1,2})[:\s]?(\d{2})(?![\d:.])/g,(m,a,b,c,d)=>+a<24&&+b<60&&+c<24&&+d<60?pad(+a)+':'+pad(+b)+'-'+pad(+c)+':'+pad(+d):m);
 R(/\s(?:кажд\S+\s+)?последн\S*\s+рабоч\S*\s+день(?:\s+месяц\S*)?/i,()=>({t:'monthly',mo:{ord:-1,wd:8}}));
 R(new RegExp('\\sкажд\\S+\\s+(\\d|перв\\S*|втор\\S*|трет\\S*|четв\\S*|пят\\S*|последн\\S*)[-\\s]?(?:й|го|я|е|ый|ая|ое|ий)?\\s+('+WA_+')','i'),m=>({t:'monthly',mo:{ord:/^\d/.test(m[1])?+m[1]:/^перв/i.test(m[1])?1:/^втор/i.test(m[1])?2:/^трет/i.test(m[1])?3:/^четв/i.test(m[1])?4:/^пят/i.test(m[1])?5:-1,wd:WN_(m[2])}}));
 R(/\s(?:кажд\S+\s+день|ежедневно)/i,()=>({t:'daily'}));

@@ -8,12 +8,12 @@ const H=m=>Math.floor(m/60)+' ч '+(m%60)+' мин',cfg=()=>(S.set=S.set||{});
 let cur=null,tab='plan';
 const TABS=[['plan','Автоплан'],['sleep','Сон'],['sport','Спорт'],['goals','Цели']];
 function nowMin(){const d=new Date();return d.getHours()*60+d.getMinutes()}
-function plan(){const s=cfg();return apPlan(S,today(),occ,{now:nowMin(),buf:+s.apb||10,from:apT(s.apf||'09:00'),end:apT(s.ape||'19:00')})}
+function plan(){const s=cfg();return apPlan(S,today(),occ,{now:nowMin(),buf:+s.apb||10,from:apT(s.apf||'00:00'),end:apT(s.ape||'23:59')})}
 function pPlan(){cur=plan();const r=cur,A=cfg();
  let h=`<p class="xn">Расставляю задачи без времени в свободные окна: важное и долгое утром, лёгкое днём. Ваши встречи остаются на местах. Ничего не меняется, пока вы не нажмёте «Принять».</p>`;
  if(!r.items.length)h+=`<div class="xemp">${r.left.length?'Свободных окон на сегодня не осталось. Можно перенести задачи на завтра.':'Задач без времени нет. Добавьте задачу без времени, и я предложу, куда её поставить.'}</div>`;
  else h+=r.items.map(x=>`<div class="xk" style="margin-bottom:6px"><div class="xtt"><b>${x.sh}–${x.eh}</b><span>${E(x.t||'Без названия')}</span></div></div>`).join('')+(r.left.length?`<p class="xn">Не влезло: ${r.left.length}. Их можно отложить на завтра.</p>`:'')+`<div class="xc2" style="margin-top:10px"><button class="btn xpri" style="min-height:44px" data-wel="apply">Принять</button></div>`;
- h+=`<details style="margin-top:12px"><summary>Настроить день</summary><div class="xnr"><label>С <input id="wf" type="time" class="xin" value="${E(A.apf||'09:00')}"></label><label>До <input id="we" type="time" class="xin" value="${E(A.ape||'19:00')}"></label><label>Буфер, мин <input id="wb" type="number" min="0" max="60" class="xin" value="${+A.apb||10}"></label></div><button class="btn" data-wel="apset">Сохранить</button></details>`;return h}
+ h+=`<details style="margin-top:12px"><summary>Настроить день</summary><div class="xnr"><label>С <input id="wf" type="time" class="xin" value="${E(A.apf||'00:00')}"></label><label>До <input id="we" type="time" class="xin" value="${E(A.ape||'23:59')}"></label><label>Буфер, мин <input id="wb" type="number" min="0" max="60" class="xin" value="${+A.apb||10}"></label></div><button class="btn" data-wel="apset">Сохранить</button></details>`;return h}
 function pSleep(){const t=today(),A=cfg(),st=slStat(S,t,7),hn=slHint(S),r=(S.slp||{})[t]||{};
  return `<p class="xn">Запишите, во сколько легли и встали. Покажу среднее за неделю и когда пора отбой.</p><div class="xnr"><label>Легли <input id="slb" type="time" class="xin" value="${E(r.b||'23:00')}"></label><label>Встали <input id="slw" type="time" class="xin" value="${E(r.w||A.slw||'07:00')}"></label></div><button class="btn xpri" style="min-height:44px" data-wel="slsave">Записать</button>`+
  `<div class="xm2" style="margin-top:10px"><span>За неделю в среднем: <b>${st.c?H(st.avg):'нет записей'}</b></span><span>цель: <b>${H(st.goal)}</b>${st.c?(st.diff<0?' · не хватает '+(-st.diff)+' мин':' · норма'):''}</span></div><div class="xm2"><span>Отбой: <b>${hn.bed}</b> · напомнить в <b>${hn.rem}</b></span></div>`+
@@ -32,7 +32,7 @@ function open(t){tab=t||tab;const P={plan:pPlan,sleep:pSleep,sport:pSport,goals:
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-wel],[data-welopen]');if(!b)return;if(b.dataset.welopen!=null){open(b.dataset.welopen||'plan');return}const a=b.dataset.wel,A=cfg();
  if(a=='tab')open(b.dataset.t);
  else if(a=='apply'){if(!cur||!cur.items.length)return;snap();const n=apApply(S,today(),cur.items);save();render&&render();toast('Расставлено задач: '+n,1);open('plan')}
- else if(a=='apset'){snap();A.apf=V('wf')||'09:00';A.ape=V('we')||'19:00';A.apb=Math.min(60,Math.max(0,+V('wb')||0));save();open('plan')}
+ else if(a=='apset'){snap();A.apf=V('wf')||'00:00';A.ape=V('we')||'23:59';A.apb=Math.min(60,Math.max(0,+V('wb')||0));save();open('plan')}
  else if(a=='slsave'){const bd=V('slb'),w=V('slw');if(!bd||!w){toast('Укажите оба времени');return}snap();S.slp=S.slp||{};S.slp[today()]={b:bd,w};save();toast('Записано: '+H(slMin(bd,w)),1);open('sleep')}
  else if(a=='slset'){snap();A.slg=Math.round(Math.min(12,Math.max(4,+V('slg')||7.5))*60);A.slw=V('slw2')||'07:00';A.sll=Math.min(120,Math.max(0,+V('sll')||0));save();open('sleep')}
  else if(a=='spadd'){const ex=V('spx').trim().slice(0,40),r=+V('spr'),w=+V('spw')||0,n=Math.min(20,Math.max(1,+V('spn')||1));if(!ex||!(r>0)){toast('Укажите упражнение и повторы');return}snap();const rec=spIsRec(S,ex,w);S.spt=S.spt||[];S.spt.push({id:uid(),d:today(),ex,sets:Array.from({length:n},()=>[r,w])});save();toast(rec?'🏆 Новый рекорд!':'Записано',1);open('sport')}

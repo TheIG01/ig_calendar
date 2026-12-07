@@ -72,7 +72,7 @@ function deco(){const root=q('#db');if(!root)return;
   const sp=r.querySelector('span'),cur=S.set[k]??dflt(k),ch=String(cur)!=String(dflt(k));
   if(HELP[k]&&sp){const b=document.createElement('button');b.className='hq';b.type='button';b.dataset.act='help';b.setAttribute('aria-label','Что это? '+sp.textContent);b.textContent='?';sp.append(' ',b);
    const h=document.createElement('small');h.className='hh2';h.hidden=true;h.textContent=HELP[k]+(DF[k]!==undefined?' По умолчанию: '+dfLabel(k)+'.':'');sp.after(h);r.dataset.help=HELP[k]}
-  if(ch&&k in DF){const b=document.createElement('button');b.className='hq rs';b.type='button';b.dataset.act='reset-key';b.dataset.k=k;b.setAttribute('aria-label','Сбросить к умолчанию');b.title='Сбросить к умолчанию';b.textContent='↺';r.append(b)}});
+  if(ch&&k in DF){const b=document.createElement('button');b.className='hq rst';b.type='button';b.dataset.act='reset-key';b.dataset.k=k;b.setAttribute('aria-label','Сбросить к умолчанию');b.title='Сбросить к умолчанию';b.textContent='↺';r.append(b)}});
  filt()}
 const dfLabel=k=>{const v=dflt(k),m={hh:{36:'компактно',44:'обычно',56:'просторно'},anim:{1:'вкл',0:'выкл'},fx:{1:'да',0:'нет'},snd:{1:'да',0:'нет'},ws:{1:'с понедельника',0:'с воскресенья'},m:{full:'плавные',off:'выключены'}};return(m[k]&&m[k][v])||String(v)};
 function filt(){const root=q('#db'),inp=q('#sq');if(!root||!inp)return;const t=(window._sq||'').trim().toLowerCase(),cards=[...root.querySelectorAll('.card')].filter(c=>c.id!='stop');let any=0;

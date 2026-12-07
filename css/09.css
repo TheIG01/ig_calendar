@@ -14,3 +14,12 @@ circle{transition:stroke-dashoffset .24s ease}
 .xnr{flex-wrap:wrap;align-items:flex-start}.xnr>div{min-width:140px}.xnr input[type=checkbox],.xtg input[type=checkbox]{flex:none;width:auto;min-width:0;padding:0}
 .xc2{max-width:100%}.xc2 .pe-col{width:34px;height:34px;border-radius:50%;padding:0;flex:none;cursor:pointer}
 dialog#dlg{overflow-x:hidden}
+
+/* v6.4: Проекты (агентство), выбор проекта, ритуал */
+.agy .xr{flex-direction:column;align-items:stretch;gap:6px}
+.agy .xr .xat{width:100%}.agy .xr .xat b{white-space:normal;overflow:visible}
+.agy-sel{appearance:none;-webkit-appearance:none;width:100%;min-height:44px;margin:0;padding:0 40px 0 14px;border:1px solid var(--bd);border-radius:12px;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%232d68fa' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;color:var(--tx);font:600 .92em Inter,system-ui,sans-serif;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.agy-sel:hover{border-color:var(--ac)}.agy-sel:focus{outline:0;border-color:var(--ac);box-shadow:var(--ring)}
+.rt summary{gap:8px}.rt summary small{color:var(--mut);font-weight:600}
+/* заметка */
+#xb textarea#ndt{min-height:140px}
